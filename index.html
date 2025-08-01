@@ -139,7 +139,7 @@
 
       if (cell.mine) {
         cell.el.classList.add('mine');
-        cell.el.textContent = '💣';
+        cell.el.textContent = "\uD83D\uDCA3";  // This is 💣 using unicode
         endGame(false);
       } else if (cell.adjacent > 0) {
         cell.el.textContent = cell.adjacent;
