@@ -103,7 +103,7 @@
       while (minePositions.length < mineCount) {
         const r = Math.floor(Math.random() * rows);
         const c = Math.floor(Math.random() * cols);
-        const key = const key = `${r},${c}`;   // ← Use actual backticks;
+        const key = `${r},${c}`;   // ← Use actual backticks;
         if (!minePositions.includes(key)) {
           minePositions.push(key);
           board[r][c].mine = true;
