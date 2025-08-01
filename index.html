@@ -1,0 +1,202 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Minesweeper Game</title>
+  <style>
+    body {
+      font-family: 'Segoe UI', sans-serif;
+      background: #f7f7f7;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      padding: 20px;
+    }
+    #minesweeper {
+      text-align: center;
+    }
+    #board {
+      display: grid;
+      grid-template-columns: repeat(9, 40px);
+      grid-template-rows: repeat(9, 40px);
+      gap: 2px;
+      margin-bottom: 1rem;
+      justify-content: center;
+    }
+    .cell {
+      width: 40px;
+      height: 40px;
+      background: #bbb;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 20px;
+      cursor: pointer;
+      user-select: none;
+    }
+    .cell.revealed {
+      background: #e1e1e1;
+      cursor: default;
+    }
+    .cell.flagged {
+      background: #ffecb3;
+    }
+    .cell.mine.revealed {
+      background: red;
+    }
+    #status {
+      font-weight: bold;
+      margin-bottom: 10px;
+    }
+    #resetBtn {
+      background: #4caf50;
+      color: white;
+      border: none;
+      padding: 10px 20px;
+      font-size: 16px;
+      border-radius: 5px;
+      cursor: pointer;
+    }
+    #resetBtn:hover {
+      background-color: #45a049;
+    }
+  </style>
+</head>
+<body>
+  <div id="minesweeper">
+    <h2>Minesweeper</h2>
+    <div id="board"></div>
+    <p id="status"></p>
+    <button id="resetBtn">🔁 Reset Game</button>
+  </div>
+
+  <script>
+    const rows = 9, cols = 9, mineCount = 10;
+    let board = [], minePositions = [];
+    let gameOver = false;
+
+    const boardEl = document.getElementById('board');
+    const statusEl = document.getElementById('status');
+
+    function init() {
+      board = [];
+      minePositions = [];
+      gameOver = false;
+      statusEl.textContent = '';
+      boardEl.innerHTML = '';
+
+      for (let r = 0; r < rows; r++) {
+        board[r] = [];
+        for (let c = 0; c < cols; c++) {
+          const cell = document.createElement('div');
+          cell.classList.add('cell');
+          cell.dataset.r = r;
+          cell.dataset.c = c;
+          cell.addEventListener('click', onReveal);
+          cell.addEventListener('contextmenu', onFlag);
+          boardEl.appendChild(cell);
+          board[r][c] = { el: cell, mine: false, adjacent: 0, revealed: false, flagged: false };
+        }
+      }
+
+      while (minePositions.length < mineCount) {
+        const r = Math.floor(Math.random() * rows);
+        const c = Math.floor(Math.random() * cols);
+        const key = \`\${r},\${c}\`;
+        if (!minePositions.includes(key)) {
+          minePositions.push(key);
+          board[r][c].mine = true;
+        }
+      }
+
+      for (const key of minePositions) {
+        const [r, c] = key.split(',').map(Number);
+        for (let dr = -1; dr <= 1; dr++) {
+          for (let dc = -1; dc <= 1; dc++) {
+            const nr = r + dr, nc = c + dc;
+            if (nr >= 0 && nr < rows && nc >= 0 && nc < cols && !board[nr][nc].mine) {
+              board[nr][nc].adjacent++;
+            }
+          }
+        }
+      }
+    }
+
+    function onReveal(e) {
+      if (gameOver) return;
+      const { r, c } = e.target.dataset;
+      revealCell(Number(r), Number(c));
+      checkWin();
+    }
+
+    function revealCell(r, c) {
+      const cell = board[r][c];
+      if (cell.revealed || cell.flagged) return;
+
+      cell.revealed = true;
+      cell.el.classList.add('revealed');
+
+      if (cell.mine) {
+        cell.el.classList.add('mine');
+        cell.el.textContent = '💣';
+        endGame(false);
+      } else if (cell.adjacent > 0) {
+        cell.el.textContent = cell.adjacent;
+      } else {
+        for (let dr = -1; dr <= 1; dr++) {
+          for (let dc = -1; dc <= 1; dc++) {
+            const nr = r + dr, nc = c + dc;
+            if (nr >= 0 && nr < rows && nc >= 0 && nc < cols) revealCell(nr, nc);
+          }
+        }
+      }
+    }
+
+    function onFlag(e) {
+      e.preventDefault();
+      if (gameOver) return;
+      const { r, c } = e.target.dataset;
+      const cell = board[Number(r)][Number(c)];
+      if (cell.revealed) return;
+
+      cell.flagged = !cell.flagged;
+      cell.el.classList.toggle('flagged');
+      cell.el.textContent = cell.flagged ? '🚩' : '';
+    }
+
+    function checkWin() {
+      if (gameOver) return;
+      let unrevealedCount = 0;
+      for (let r = 0; r < rows; r++) {
+        for (let c = 0; c < cols; c++) {
+          if (!board[r][c].revealed) unrevealedCount++;
+        }
+      }
+      if (unrevealedCount === mineCount) {
+        endGame(true);
+      }
+    }
+
+    function endGame(win) {
+      gameOver = true;
+      if (win) {
+        statusEl.textContent = '🎉 You Win!';
+      } else {
+        statusEl.textContent = '💥 You hit a mine. Game Over.';
+        for (const key of minePositions) {
+          const [r, c] = key.split(',').map(Number);
+          const cell = board[r][c];
+          if (!cell.revealed) {
+            cell.el.classList.add('revealed', 'mine');
+            cell.el.textContent = '💣';
+          }
+        }
+      }
+    }
+
+    document.getElementById('resetBtn').addEventListener('click', init);
+    init();
+  </script>
+</body>
+</html>
